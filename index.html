@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Map Draw</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app">
+    <div class="love-gera">love gera</div>
+
+    <div class="topbar">
+      <h1>Map Draw</h1>
+
+      <div class="controls">
+        <button id="freehandBtn" class="btn">Mano Libera</button>
+        <button id="polygonBtn" class="btn">Poligono</button>
+        <button id="clearBtn" class="btn clear">Cancella</button>
+      </div>
+
+      <div class="info">
+        <span id="area">0 km²</span>
+      </div>
+    </div>
+
+    <div id="map"></div>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
