@@ -1,40 +1,257 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Map Draw</title>
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wave</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+      cursor: none;
+    }
+    canvas {
+      display: block;
+      position: fixed;
+      top: 0; left: 0;
+    }
+    #dot {
+      position: fixed;
+      width: 5px; height: 5px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+    }
+  </style>
 </head>
 <body>
+<canvas id="c"></canvas>
+<div id="dot"></div>
+<script>
+  const canvas = document.getElementById('c');
+  const ctx    = canvas.getContext('2d');
+  const dot    = document.getElementById('dot');
 
-  <div class="app">
-    <div class="love-gera">love gera</div>
+  let W, H;
+  const SPACING = 28; // distanza tra punti
+  let cols, rows, pts = [];
 
-    <div class="topbar">
-      <h1>Map Draw</h1>
+  function build() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    cols = Math.ceil(W / SPACING) + 2;
+    rows = Math.ceil(H / SPACING) + 2;
+    pts = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        pts.push({ bx: c * SPACING, by: r * SPACING });
+  }
+  build();
+  window.addEventListener('resize', build);
 
-      <div class="controls">
-        <button id="freehandBtn" class="btn">Mano Libera</button>
-        <button id="polygonBtn" class="btn">Poligono</button>
-        <button id="clearBtn" class="btn clear">Cancella</button>
-      </div>
+  const mouse  = { x: W / 2, y: H / 2 };
+  const smooth = { x: W / 2, y: H / 2 };
 
-      <div class="info">
-        <span id="area">0 km²</span>
-      </div>
-    </div>
+  window.addEventListener('mousemove', e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    dot.style.left = e.clientX + 'px';
+    dot.style.top  = e.clientY + 'px';
+  });
 
-    <div id="map"></div>
+  function lerp(a, b, t) { return a + (b - a) * t; }
 
-  </div>
+  let t = 0;
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
-  <script src="script.js"></script>
+  function draw() {
+    requestAnimationFrame(draw);
+    t += 0.000999;
 
+    smooth.x = lerp(smooth.x, mouse.x, 0.1);
+    smooth.y = lerp(smooth.y, mouse.y, 0.1);
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    const INFLUENCE = 320;   // raggio onda principale
+    const STRENGTH  = 38;    // quanto si spostano i punti
+    const WAVE_FREQ = 0.045; // frequenza onde concentriche
+    const WAVE_SPD  = 0.2;   // velocità propagazione
+
+    for (let i = 0; i < pts.length; i++) {
+      const p  = pts[i];
+      const dx = p.bx - smooth.x;
+      const dy = p.by - smooth.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // onda concentrica: seno della distanza + tempo
+      const wave = Math.sin(dist * WAVE_FREQ - t * WAVE_SPD);
+
+      // falloff: forte vicino, zero lontano
+    const falloff = Math.max(0, 1 - dist / INFLUENCE);
+const falloff2 = falloff * falloff;  // ← togli il quadrato, usa solo falloff
+
+      // spostamento radiale
+      const push  = wave * STRENGTH * falloff2;
+      const nx    = dist > 0.001 ? dx / dist : 0;
+      const ny    = dist > 0.001 ? dy / dist : 0;
+
+      const px = p.bx + nx * push;
+      const py = p.by + ny * push;
+
+      // opacità: più luminosi vicino al cursore
+      const alpha = 0.18 + falloff2 * 0.75;
+      // dimensione punto: leggermente più grande nell'onda
+      const size  = 1.2 + falloff2 * 2.2 * Math.abs(wave);
+
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // spotlight glow sopra
+    const grd = ctx.createRadialGradient(smooth.x, smooth.y, 0, smooth.x, smooth.y, 160);
+    grd.addColorStop(0,   'rgba(255,255,255,0.07)');
+    grd.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+    grd.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  draw();
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wave</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+      cursor: none;
+    }
+    canvas {
+      display: block;
+      position: fixed;
+      top: 0; left: 0;
+    }
+    #dot {
+      position: fixed;
+      width: 5px; height: 5px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="dot"></div>
+<script>
+  const canvas = document.getElementById('c');
+  const ctx    = canvas.getContext('2d');
+  const dot    = document.getElementById('dot');
+
+  let W, H;
+  const SPACING = 28; // distanza tra punti
+  let cols, rows, pts = [];
+
+  function build() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    cols = Math.ceil(W / SPACING) + 2;
+    rows = Math.ceil(H / SPACING) + 2;
+    pts = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        pts.push({ bx: c * SPACING, by: r * SPACING });
+  }
+  build();
+  window.addEventListener('resize', build);
+
+  const mouse  = { x: W / 2, y: H / 2 };
+  const smooth = { x: W / 2, y: H / 2 };
+
+  window.addEventListener('mousemove', e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    dot.style.left = e.clientX + 'px';
+    dot.style.top  = e.clientY + 'px';
+  });
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  let t = 0;
+
+  function draw() {
+    requestAnimationFrame(draw);
+    t += 0.018;
+
+    smooth.x = lerp(smooth.x, mouse.x, 0.1);
+    smooth.y = lerp(smooth.y, mouse.y, 0.1);
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    const INFLUENCE = 200;   // raggio onda principale
+    const STRENGTH  = 38;    // quanto si spostano i punti
+    const WAVE_FREQ = 0.045; // frequenza onde concentriche
+    const WAVE_SPD  = 2.8;   // velocità propagazione
+
+    for (let i = 0; i < pts.length; i++) {
+      const p  = pts[i];
+      const dx = p.bx - smooth.x;
+      const dy = p.by - smooth.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // onda concentrica: seno della distanza + tempo
+      const wave = Math.sin(dist * WAVE_FREQ - t * WAVE_SPD);
+
+      // falloff: forte vicino, zero lontano
+      const falloff = Math.max(0, 1 - dist / INFLUENCE);
+      const falloff2 = falloff * falloff; // più netto
+
+      // spostamento radiale
+      const push  = wave * STRENGTH * falloff2;
+      const nx    = dist > 0.001 ? dx / dist : 0;
+      const ny    = dist > 0.001 ? dy / dist : 0;
+
+      const px = p.bx + nx * push;
+      const py = p.by + ny * push;
+
+      // opacità: più luminosi vicino al cursore
+      const alpha = 0.18 + falloff2 * 0.75;
+      // dimensione punto: leggermente più grande nell'onda
+      const size  = 1.2 + falloff2 * 2.2 * Math.abs(wave);
+
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // spotlight glow sopra
+    const grd = ctx.createRadialGradient(smooth.x, smooth.y, 0, smooth.x, smooth.y, 160);
+    grd.addColorStop(0,   'rgba(255,255,255,0.07)');
+    grd.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+    grd.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  draw();
+</script>
 </body>
 </html>
